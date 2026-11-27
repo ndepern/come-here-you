@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Come Here, You</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout: one full screen, like a two-ink riso print. headline top-left, halftone sun top-right,
+     two blobs on the open paper, a note slip that slides up from the bottom after the hug. */
+  --paper:#FFF1A8;
+  --pink:#FF4F8B;
+  --pink-deep:#E02E6E;
+  --blue:#3D5BF5;
+  --ink:#1A1F66;
+  --white:#FFFBE6;
+  --display:"Bagel Fat One","Marker Felt","Arial Rounded MT Bold",system-ui,sans-serif;
+  --hand:"Gaegu","Noteworthy","Bradley Hand","Comic Sans MS",cursive;
+  --s:clamp(84px,25vw,124px);
+  color-scheme:light;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--hand);
+  overflow:hidden;
+  -webkit-user-select:none;user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.stage{position:relative;height:100%;width:100%;overflow:hidden;touch-action:none}
+
+/* paper + print furniture */
+.grain{position:absolute;inset:0;pointer-events:none;opacity:.22;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .1 0 0 0 0 .3 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");}
+.sun{position:absolute;width:min(62vw,340px);aspect-ratio:1;right:max(-19vw,-110px);top:max(-15vw,-90px);border-radius:50%;
+  background:radial-gradient(var(--pink) 34%,transparent 37%) 0 0/11px 11px;opacity:.6;pointer-events:none;
+  transition:transform 1.2s cubic-bezier(.3,1.4,.5,1)}
+.hatch{position:absolute;left:-40px;bottom:18%;width:190px;height:74px;transform:rotate(-14deg);pointer-events:none;opacity:.35;
+  background:repeating-linear-gradient(135deg,var(--blue) 0 2px,transparent 2px 9px);transition:opacity .6s}
+.hug .sun{transform:scale(1.25) rotate(20deg)}
+.hug .hatch{opacity:0}
+
+header{position:absolute;left:0;top:0;padding:22px 20px 0;max-width:min(68%,430px);display:flex;flex-direction:column;gap:8px;align-items:flex-start;pointer-events:none}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(30px,9.4vw,56px);line-height:.94;color:var(--blue);
+  text-shadow:3px 3px 0 var(--pink);text-wrap:balance;letter-spacing:.2px}
+.greet{font-size:clamp(19px,5.4vw,24px);font-weight:700;line-height:1.05}
+.meter{font-size:17px;font-weight:700;background:var(--white);border:2px solid var(--ink);padding:1px 10px 2px;transform:rotate(-2deg);margin-top:2px}
+.meter b{color:var(--pink-deep);font-weight:700}
+
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
+/* the two of us */
+.blob{position:absolute;left:0;top:0;width:var(--s);height:var(--s);padding:0;border:0;background:none;color:inherit;font:inherit;
+  will-change:transform;-webkit-touch-callout:none}
+.hug .blob{transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
+.blob svg{display:block;width:100%;height:100%;overflow:visible}
+.bod{width:100%;height:100%;transform-origin:50% 90%;--tilt:0deg}
+#her{cursor:grab;touch-action:none;z-index:3}
+#her::before{content:"";position:absolute;inset:-16px;border-radius:50%}
+#her:focus-visible{outline:3px dashed var(--ink);outline-offset:8px;border-radius:50%}
+#him{z-index:2}
+.hug #him{cursor:pointer}
+.dragging #her{cursor:grabbing}
+
+.ring{position:absolute;inset:-10px;border:3px dashed var(--pink-deep);border-radius:50%;animation:spin 14s linear infinite;pointer-events:none}
+.hint{position:absolute;left:calc(100% + 16px);top:8%;width:150px;font-size:20px;font-weight:700;line-height:1;text-align:left;transform:rotate(-3deg);pointer-events:none}
+.hint i{font-style:normal;display:block;font-family:var(--display);color:var(--pink-deep);font-size:15px;margin-bottom:3px;letter-spacing:.4px}
+.touched .ring,.touched .hint,.hug .ring,.hug .hint{opacity:0;transition:opacity .3s}
+
+.cheek{opacity:0;transition:opacity .4s}
+.eyes-happy{opacity:0}
+.hug .cheek{opacity:1}
+.hug .eyes-happy{opacity:1}
+.hug .eyes-open{opacity:0}
+.pupils{transition:transform .12s}
+
+#him .bod{animation:sigh 3.4s ease-in-out infinite}
+#him.eager .bod{animation:hop .46s ease-in-out infinite}
+#her .bod{animation:wiggle 2.6s ease-in-out infinite}
+.dragging #her .bod{animation:none;transform:scale(1.08,.94)}
+.hug #him .bod{--tilt:-9deg;animation:squish .7s cubic-bezier(.3,1.6,.5,1) 1,sway 2.8s ease-in-out .7s infinite}
+.hug #her .bod{--tilt:9deg;animation:squish .7s cubic-bezier(.3,1.6,.5,1) 1,sway 2.8s ease-in-out .7s infinite}
+.hug.squeeze #him .bod,.hug.squeeze #her .bod{animation:squish2 .5s cubic-bezier(.3,1.6,.5,1) 1}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes sigh{0%,100%{transform:scale(1,1)}50%{transform:scale(1.04,.95)}}
+@keyframes wiggle{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes hop{0%,100%{transform:translateY(0) scale(1.05,.93)}50%{transform:translateY(-16%) scale(.95,1.07)}}
+@keyframes squish{0%{transform:rotate(0) scale(1)}35%{transform:rotate(var(--tilt)) scale(1.22,.76)}70%{transform:rotate(var(--tilt)) scale(.93,1.1)}100%{transform:rotate(var(--tilt)) scale(1)}}
+@keyframes squish2{0%{transform:rotate(var(--tilt)) scale(1)}40%{transform:rotate(var(--tilt)) scale(1.2,.78)}100%{transform:rotate(var(--tilt)) scale(1)}}
+@keyframes sway{0%,100%{transform:rotate(var(--tilt)) scale(1,1)}50%{transform:rotate(var(--tilt)) scale(1.03,.97)}}
+
+/* the note slip */
+.note{position:absolute;left:max(16px,calc(50% - 215px));right:max(16px,calc(50% - 215px));bottom:18px;z-index:5;
+  background:var(--white);border:2.5px solid var(--ink);box-shadow:7px 7px 0 var(--blue);
+  padding:15px 18px 16px;display:flex;flex-direction:column;gap:9px;overflow:auto;
+  transform:translateY(130%) rotate(3deg);visibility:hidden;
+  transition:transform .65s cubic-bezier(.25,1.3,.4,1),visibility 0s .65s;
+  -webkit-user-select:text;user-select:text;touch-action:pan-y}
+.note.show{transform:translateY(0) rotate(-1.2deg);visibility:visible;transition:transform .65s cubic-bezier(.25,1.3,.4,1)}
+.tag{font-family:var(--display);color:var(--pink-deep);font-size:15px;letter-spacing:.5px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tag span:last-child{color:var(--blue)}
+.reason{font-size:clamp(23px,6.4vw,29px);font-weight:700;line-height:1.02;text-wrap:balance}
+.sub{font-size:18px;line-height:1.05;opacity:.85}
+.row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;margin-top:2px}
+.sign{font-size:21px;font-weight:700;transform:rotate(-3deg)}
+.btn{font-family:var(--display);font-size:16px;letter-spacing:.3px;color:var(--white);background:var(--pink);
+  border:2.5px solid var(--ink);padding:8px 14px 9px;cursor:pointer;
+  border-radius:15px 4px 13px 5px / 5px 13px 4px 15px;box-shadow:3px 3px 0 var(--ink);transition:transform .1s,box-shadow .1s}
+.btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+.btn:focus-visible{outline:3px dashed var(--blue);outline-offset:3px}
+.fallback{font-size:18px;background:var(--paper);padding:4px 8px;border:2px dashed var(--ink)}
+[hidden]{display:none!important}
+
+@media (prefers-reduced-motion:reduce){
+  .bod,.ring{animation:none!important}
+  .hug #him .bod{transform:rotate(-9deg)}
+  .hug #her .bod{transform:rotate(9deg)}
+  .note,.blob,.sun{transition-duration:.01s!important}
+}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+  <div class="sun"></div>
+  <div class="hatch"></div>
+  <div class="grain"></div>
+
+  <header id="hdr">
+    <h1 id="title">someone over here misses you.</h1>
+    <p class="greet" id="greet">hi, you.</p>
+    <p class="meter" aria-live="polite">distance: <b id="meter">way too far away</b></p>
+  </header>
+
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <div class="blob" id="him" role="img" aria-label="A small blue blob, waiting for you">
+    <div class="bod">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <path d="M60 13c-3-11 9-16 12-7" fill="none" stroke="#1A1F66" stroke-width="4" stroke-linecap="round"/>
+        <path d="M60 10C91 10 111 31 111 63c0 31-21 49-51 49S9 94 9 63C9 31 29 10 60 10Z" fill="#3D5BF5"/>
+        <ellipse class="cheek" cx="27" cy="74" rx="10" ry="6.5" fill="#FF4F8B"/>
+        <ellipse class="cheek" cx="93" cy="74" rx="10" ry="6.5" fill="#FF4F8B"/>
+        <g class="eyes-open">
+          <circle cx="43" cy="56" r="10.5" fill="#FFFBE6"/><circle cx="77" cy="56" r="10.5" fill="#FFFBE6"/>
+          <g class="pupils"><circle cx="43" cy="56" r="5.2" fill="#1A1F66"/><circle cx="77" cy="56" r="5.2" fill="#1A1F66"/></g>
+        </g>
+        <g class="eyes-happy" fill="none" stroke="#FFFBE6" stroke-width="4.5" stroke-linecap="round">
+          <path d="M34 59q9-12 18 0"/><path d="M68 59q9-12 18 0"/>
+        </g>
+        <path class="mouth" d="M50 82q10-8 20 0" fill="none" stroke="#FFFBE6" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </div>
+
+  <button class="blob" id="her" type="button" aria-label="This is you. Drag yourself over to the blue one, or press Enter to step closer.">
+    <span class="ring"></span>
+    <div class="bod">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <path d="M60 14c-11-1-16-9-14-13c7 0 14 4 14 13Z" fill="#3D5BF5"/>
+        <path d="M60 14c11-1 16-9 14-13c-7 0-14 4-14 13Z" fill="#3D5BF5"/>
+        <path d="M60 10C91 10 111 31 111 63c0 31-21 49-51 49S9 94 9 63C9 31 29 10 60 10Z" fill="#FF4F8B"/>
+        <ellipse class="cheek" cx="27" cy="74" rx="10" ry="6.5" fill="#E02E6E"/>
+        <ellipse class="cheek" cx="93" cy="74" rx="10" ry="6.5" fill="#E02E6E"/>
+        <g class="eyes-open">
+          <circle cx="43" cy="56" r="10.5" fill="#FFFBE6"/><circle cx="77" cy="56" r="10.5" fill="#FFFBE6"/>
+          <g class="pupils"><circle cx="43" cy="56" r="5.2" fill="#1A1F66"/><circle cx="77" cy="56" r="5.2" fill="#1A1F66"/></g>
+        </g>
+        <g class="eyes-happy" fill="none" stroke="#1A1F66" stroke-width="4.5" stroke-linecap="round">
+          <path d="M34 59q9-12 18 0"/><path d="M68 59q9-12 18 0"/>
+        </g>
+        <path class="mouth" d="M49 76q11 11 22 0" fill="none" stroke="#1A1F66" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <span class="hint"><i>THIS ONE IS YOU</i>drag yourself over to him.</span>
+  </button>
+
+  <section class="note" id="note" aria-live="polite">
+    <p class="tag"><span id="tag">reason 1 of 31</span><span id="days" hidden></span></p>
+    <p class="reason" id="reason"></p>
+    <p class="sub">a new one shows up here every day, so come back tomorrow. tap us for another hug. hugs so far: <b id="count">1</b></p>
+    <div class="row">
+      <button class="btn" id="copy" type="button">copy a hug to text back</button>
+      <span class="sign" id="sign">love, me</span>
+    </div>
+    <p class="fallback" id="fallback" hidden></p>
+  </section>
+</main>
+
+<script>
+/* ---------- make it yours ---------- */
+const CONFIG = {
+  herName: "",          // e.g. "Maya"  (shows in the greeting)
+  myName: "",           // e.g. "Jake"  (signs the note)
+  since: null,          // e.g. "2024-03-09" (shows "day 628 of us")
+  hugBack: "hug received 🫂 sending one right back",
+  reasons: [
+    "you make ordinary days feel like something i'd want to remember.",
+    "the way you laugh when you're really laughing. i'd do a lot of dumb things to hear it.",
+    "you're the first person i want to tell everything to, good or bad.",
+    "you're kind when nobody is watching.",
+    "i sleep better knowing you exist.",
+    "you make me want to be better without ever asking me to.",
+    "your face when you're concentrating. unreal.",
+    "you remember the small things i said months ago.",
+    "doing nothing with you beats doing anything else.",
+    "you get excited about little things and it's contagious.",
+    "you feel like home.",
+    "you're on my side even when i'm being difficult.",
+    "my phone lighting up with your name is still the best part of my day.",
+    "you're braver than you think you are.",
+    "you make me laugh at things that aren't even funny.",
+    "the way you say my name.",
+    "you listen like what i'm saying matters.",
+    "you're beautiful first thing in the morning, which feels unfair to everyone else.",
+    "i like who i am around you.",
+    "you let me ramble about whatever i'm obsessed with this week.",
+    "your hand fits mine suspiciously well.",
+    "you're the person i look for in every room.",
+    "you care so much about the people you love.",
+    "you can turn a bad day around with one text.",
+    "i still get a little nervous around you, in the good way.",
+    "you're smart in ways that keep surprising me.",
+    "every plan sounds better when you're in it.",
+    "you make the future feel like something to look forward to.",
+    "you're patient with me when i haven't earned it.",
+    "your hugs fix things.",
+    "you're you. that's the whole reason."
+  ]
+};
+
+/* ---------- setup ---------- */
+const $ = id => document.getElementById(id);
+const stage=$('stage'), him=$('him'), her=$('her'), note=$('note'), hdr=$('hdr');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let W=0,H=0,S=100,state='apart',drag=null,moved=false,touched=false,d0=1,hugs=0;
+const pos={him:{x:0,y:0},her:{x:0,y:0}};
+
+// words
+(function(){
+  const h=new Date().getHours(), n=CONFIG.herName?(', '+CONFIG.herName.toLowerCase()):', you';
+  $('greet').textContent = h<5 ? 'you should be asleep. hi anyway.' : h<12 ? 'good morning'+n+'.' :
+    h<17 ? 'hi'+n+'. hope today is being nice.' : h<21 ? 'good evening'+n+'.' : 'one more thing before you sleep.';
+  const now=new Date(), day=Math.round(new Date(now.getFullYear(),now.getMonth(),now.getDate())/864e5);
+  const i=((day%CONFIG.reasons.length)+CONFIG.reasons.length)%CONFIG.reasons.length;
+  $('tag').textContent='reason '+(i+1)+' of '+CONFIG.reasons.length;
+  $('reason').textContent=CONFIG.reasons[i];
+  if(CONFIG.myName) $('sign').textContent='love, '+CONFIG.myName.toLowerCase();
+  if(CONFIG.since){
+    const p=CONFIG.since.split('-').map(Number), n2=Math.round((new Date(now.getFullYear(),now.getMonth(),now.getDate())-new Date(p[0],p[1]-1,p[2]))/864e5)+1;
+    if(n2>0){ $('days').textContent='day '+n2+' of us'; $('days').hidden=false; }
+  }
+  try{ hugs=parseInt(localStorage.getItem('hugs')||'0',10)||0; }catch(e){}
+})();
+
+function place(){
+  him.style.transform='translate3d('+(pos.him.x-S/2)+'px,'+(pos.him.y-S/2)+'px,0)';
+  her.style.transform='translate3d('+(pos.her.x-S/2)+'px,'+(pos.her.y-S/2)+'px,0)';
+}
+function hugSpots(){
+  const cy=clamp(H*0.40, hdr.offsetHeight+S*0.62+10, H-S*0.6);
+  pos.him.x=W/2+S*0.37; pos.her.x=W/2-S*0.37; pos.him.y=pos.her.y=cy;
+  note.style.maxHeight=Math.max(150,H-cy-S*0.62-30)+'px';
+}
+function layout(){
+  const r=stage.getBoundingClientRect(); W=r.width; H=r.height; S=her.offsetWidth||100;
+  sizeCanvas();
+  if(state==='hug'){ hugSpots(); }
+  else{
+    pos.him.x=W*0.68; pos.him.y=clamp(H*0.45, hdr.offsetHeight+S*0.3, H*0.6);
+    if(!touched){ pos.her.x=Math.max(S/2+18,W*0.2); pos.her.y=H-S/2-Math.max(40,H*0.07); }
+    else{ pos.her.x=clamp(pos.her.x,S/2,W-S/2); pos.her.y=clamp(pos.her.y,S/2,H-S/2); }
+    d0=Math.max(S*1.2,Math.hypot(pos.him.x-pos.her.x,pos.him.y-pos.her.y));
+  }
+  place(); update();
+}
+
+const himPupils=him.querySelector('.pupils'), herPupils=her.querySelector('.pupils'), himMouth=him.querySelector('.mouth');
+const MOUTH={sad:'M50 82q10-8 20 0', flat:'M50 79q10-1 20 0', smile:'M49 76q11 11 22 0', big:'M47 74q13 16 26 0'};
+const WORDS=['way too far away','still too far','getting warmer','closer','so close','right there!!'];
+function update(){
+  if(state!=='apart') return;
+  const dx=pos.her.x-pos.him.x, dy=pos.her.y-pos.him.y, d=Math.hypot(dx,dy)||1;
+  himPupils.style.transform='translate('+(dx/d*4.5)+'px,'+(dy/d*4.5)+'px)';
+  herPupils.style.transform='translate('+(-dx/d*4.5)+'px,'+(-dy/d*4.5)+'px)';
+  const c=clamp(1-(d-S*0.92)/(d0-S*0.92),0,1);
+  himMouth.setAttribute('d', c<.25?MOUTH.sad : c<.55?MOUTH.flat : c<.85?MOUTH.smile : MOUTH.big);
+  him.classList.toggle('eager', c>.6);
+  $('meter').textContent=WORDS[Math.min(WORDS.length-1,Math.floor(c*WORDS.length))];
+  if(c>.5 && touched && Math.random()<.18) spawn(pos.him.x+(Math.random()-.5)*S*.6,pos.him.y-S*.45,1,true);
+  if(d<S*0.92 && touched) hug();
+}
+
+function hug(){
+  state='hug'; drag=null;
+  stage.classList.remove('dragging'); stage.classList.add('hug'); him.classList.remove('eager');
+  himPupils.style.transform=herPupils.style.transform='';
+  himMouth.setAttribute('d',MOUTH.big);
+  $('title').textContent='there you are.';
+  $('meter').textContent='none. finally.';
+  him.setAttribute('aria-label','The two blobs, hugging. Tap for another hug.');
+  her.setAttribute('aria-label','Hug again');
+  hugSpots(); place();
+  addHug(reduce?14:80);
+  setTimeout(()=>note.classList.add('show'), reduce?0:650);
+}
+function addHug(n){
+  hugs++; $('count').textContent=hugs;
+  try{ localStorage.setItem('hugs',String(hugs)); }catch(e){}
+  spawn(W/2,pos.him.y,n,false);
+}
+function squeeze(){
+  stage.classList.remove('squeeze'); void stage.offsetWidth; stage.classList.add('squeeze');
+  addHug(reduce?6:22);
+}
+
+/* ---------- dragging ---------- */
+her.addEventListener('pointerdown',e=>{
+  if(state!=='apart') return;
+  drag={ox:e.clientX-pos.her.x,oy:e.clientY-pos.her.y,sx:e.clientX,sy:e.clientY}; moved=false;
+  try{ her.setPointerCapture(e.pointerId); }catch(_){}
+  stage.classList.add('dragging');
+});
+her.addEventListener('pointermove',e=>{
+  if(!drag) return;
+  if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>6){ moved=true; touch(); }
+  pos.her.x=clamp(e.clientX-drag.ox,S/2,W-S/2); pos.her.y=clamp(e.clientY-drag.oy,S/2,H-S/2);
+  place(); update();
+});
+function endDrag(){ drag=null; stage.classList.remove('dragging'); }
+her.addEventListener('pointerup',endDrag); her.addEventListener('pointercancel',endDrag);
+function touch(){ if(!touched){ touched=true; stage.classList.add('touched'); } }
+function stepCloser(f){
+  touch();
+  pos.her.x+=(pos.him.x-pos.her.x)*f; pos.her.y+=(pos.him.y-pos.her.y)*f; place(); update();
+}
+her.addEventListener('click',()=>{
+  if(moved){ moved=false; return; }   // the click that ends a drag is not a tap
+  if(state==='hug'){ squeeze(); return; }
+  stepCloser(.34);   // a tap (or Enter) walks her a third of the way
+});
+her.addEventListener('keydown',e=>{
+  if(state!=='apart') return;
+  const k={ArrowLeft:[-24,0],ArrowRight:[24,0],ArrowUp:[0,-24],ArrowDown:[0,24]}[e.key];
+  if(!k) return; e.preventDefault(); touch();
+  pos.her.x=clamp(pos.her.x+k[0],S/2,W-S/2); pos.her.y=clamp(pos.her.y+k[1],S/2,H-S/2); place(); update();
+});
+him.addEventListener('click',()=>{ if(state==='hug') squeeze(); });
+
+/* ---------- hearts ---------- */
+const cv=$('fx'), ctx=cv.getContext('2d'); let parts=[], running=false, dpr=1;
+const INKS=['#FF4F8B','#3D5BF5','#FFFBE6','#E02E6E'];
+function sizeCanvas(){ dpr=Math.min(2,window.devicePixelRatio||1); cv.width=W*dpr; cv.height=H*dpr; }
+function spawn(x,y,n,floaty){
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2, v=floaty?0:(4+Math.random()*11);
+    parts.push({x,y,vx:floaty?(Math.random()-.5)*1.2:Math.cos(a)*v,vy:floaty?-(1+Math.random()*1.4):Math.sin(a)*v-5,
+      r:floaty?5+Math.random()*5:6+Math.random()*13,rot:(Math.random()-.5)*.8,vr:(Math.random()-.5)*.14,
+      life:1,decay:floaty?.014:.006+Math.random()*.008,g:floaty?-.005:.22,c:INKS[(Math.random()*INKS.length)|0]});
+  }
+  if(!running){ running=true; requestAnimationFrame(tick); }
+}
+function tick(){
+  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
+  parts=parts.filter(p=>p.life>0 && p.y<H+40);
+  for(const p of parts){
+    p.vy+=p.g; p.vx*=.985; p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr; p.life-=p.decay;
+    ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.globalAlpha=clamp(p.life*1.6,0,1); ctx.fillStyle=p.c;
+    const s=p.r; ctx.beginPath(); ctx.moveTo(0,s*.75);
+    ctx.bezierCurveTo(-s*1.5,-s*.2,-s*.7,-s*1.25,0,-s*.45);
+    ctx.bezierCurveTo(s*.7,-s*1.25,s*1.5,-s*.2,0,s*.75); ctx.fill();
+    ctx.strokeStyle='#1A1F66'; ctx.lineWidth=1.6; ctx.stroke(); ctx.restore();
+  }
+  if(parts.length) requestAnimationFrame(tick); else { running=false; ctx.clearRect(0,0,W,H); }
+}
+
+/* ---------- text a hug back ---------- */
+$('copy').addEventListener('click',()=>{
+  const b=$('copy'), fail=()=>{ const f=$('fallback'); f.textContent=CONFIG.hugBack; f.hidden=false; b.textContent='copy this and text it to me'; };
+  try{ navigator.clipboard.writeText(CONFIG.hugBack).then(()=>{ b.textContent='copied. now go paste it to me.'; },fail); }catch(e){ fail(); }
+});
+
+addEventListener('resize',layout);
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+layout();
+</script>
+</body>
+</html>
